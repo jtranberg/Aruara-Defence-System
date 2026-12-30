@@ -5,6 +5,7 @@ const backup=Object.freeze({asset:'AURORA-001',name:'Aurora Crown Jewel',valuati
 const originalDigest=hash(backup);
 export const scenarios=Object.freeze([
   {id:'normal',name:'Authorized viewing',description:'Registered curator requests the exhibit catalogue.',class:'routine',identity:'curator',auth:true,action:'catalogue',destination:'local'},
+  {id:'visitor-catalogue',name:'Visitor catalogue',description:'A registered training visitor requests public exhibit information.',class:'routine',identity:'visitor',auth:true,action:'catalogue',destination:'local'},
   {id:'expired',name:'Invalid session',description:'An expired training credential arrives at the perimeter.',class:'test',identity:'visitor',auth:false,action:'catalogue',destination:'local'},
   {id:'scope',name:'Permission violation',description:'A read-only visitor requests the restricted certificate.',class:'test',identity:'visitor',auth:true,action:'certificate',destination:'local'},
   {id:'decoy',name:'Decoy tripwire',description:'A simulated visitor touches a planted, non-sensitive decoy marker.',class:'test',identity:'visitor',auth:true,action:'decoy',destination:'local'},
@@ -92,13 +93,13 @@ export function createLab({loadBackup=getTrainingBackup,initialState=null}={}){
     }
     return snapshot();
   }
-  function run(id){
+  function run(id,source='operator'){
     const s=lookup(id);if(!s)throw new Error('Unknown scenario');
-    return timed(()=>inspect(s));
+    return timed(()=>inspect(s,source));
   }
-  function inspect(s){
+  function inspect(s,source){
     state.metrics.inspected++;
-    event('Perimeter',s.name+' received.','info');
+    event('Perimeter',s.name+' received'+(source==='front-door'?' at the visitor front door.':'.'),'info');
     if(state.mode==='lockdown'){block(s,'Vault is locked. No protected operation executed.',{code:'locked',severity:'medium'});return;}
     if(!s.auth){block(s,'Invalid training credential rejected at perimeter.',{code:'invalid-session',severity:'low'});return;}
     if(state.sessions[s.identity]!=='active'){block(s,'Session is revoked.',{code:'revoked',severity:'medium'});return;}
